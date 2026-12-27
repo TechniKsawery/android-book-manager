@@ -1,50 +1,44 @@
 package com.example.bookmanager.data.repository
 
-import android.content.Context
-import android.content.SharedPreferences
-import androidx.core.content.edit
-import com.example.bookmanager.data.api.RetrofitInstance
+import com.example.bookmanager.data.api.ApiService
 import com.example.bookmanager.data.model.BooksResponse
+import com.example.bookmanager.data.model.Work
 import com.example.bookmanager.data.model.WorkDetailResponse
 
-class BookRepository(context: Context) {
-    private val sharedPreferences: SharedPreferences =
-        context.getSharedPreferences("BookManagerPrefs", Context.MODE_PRIVATE)
+class BookRepository(
+    private val api: ApiService,
+    private val storage: FavoritesStorage
+) {
+    suspend fun getBooks(): BooksResponse = api.getBooks()
 
-    companion object {
-        private const val KEY_FAVORITES = "favorites_list"
+    suspend fun getWorkDetail(key: String): WorkDetailResponse =
+        api.getWorkDetail(key.removePrefix("/works/"))
+
+    /** Lista z API z czasem się zmienia, więc brakujące ulubione są pobierane pojedynczo. */
+    suspend fun getFavoriteBooks(): List<Work> {
+        val favorites = getFavorites()
+        if (favorites.isEmpty()) return emptyList()
+
+        val listed = getBooks().works.filter { it.key in favorites }
+        val missing = favorites - listed.map { it.key }.toSet()
+        return listed + missing.map { key ->
+            val detail = getWorkDetail(key)
+            Work(
+                key = key,
+                title = detail.title.orEmpty(),
+                authors = null,
+                cover_id = detail.covers?.firstOrNull(),
+                first_publish_year = null,
+                number_of_pages_median = null
+            )
+        }
     }
 
-    suspend fun getBooks(): BooksResponse {
-        return RetrofitInstance.api.getBooks()
-    }
+    fun getFavorites(): Set<String> = storage.load()
 
-    suspend fun getWorkDetail(workId: String): WorkDetailResponse {
-        return RetrofitInstance.api.getWorkDetail(workId)
-    }
+    fun isFavorite(id: String): Boolean = id in getFavorites()
 
-    fun saveFavorites(favorites: Set<String>) {
-        sharedPreferences.edit { putStringSet(KEY_FAVORITES, favorites) }
-    }
+    fun addFavorite(id: String) = storage.save(getFavorites() + id)
 
-    fun getFavorites(): Set<String> {
-        return sharedPreferences.getStringSet(KEY_FAVORITES, emptySet()) ?: emptySet()
-    }
-
-    fun addFavorite(id: String) {
-        val favorites = getFavorites().toMutableSet()
-        favorites.add(id)
-        saveFavorites(favorites)
-    }
-
-    fun removeFavorite(id: String) {
-        val favorites = getFavorites().toMutableSet()
-        favorites.remove(id)
-        saveFavorites(favorites)
-    }
-
-    fun isFavorite(id: String): Boolean {
-        return getFavorites().contains(id)
-    }
+    fun removeFavorite(id: String) = storage.save(getFavorites() - id)
 }
-
