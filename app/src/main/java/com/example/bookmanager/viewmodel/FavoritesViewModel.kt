@@ -15,22 +15,19 @@ class FavoritesViewModel(private val repository: BookRepository) : ViewModel() {
     private val _isLoading = MutableStateFlow(true)
     val isLoading: StateFlow<Boolean> = _isLoading
 
-    init {
-        loadFavorites()
-    }
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error
 
-    private fun loadFavorites() {
+    /** Wywoływane przy każdym wejściu na ekran, bo ulubione można zmienić w szczegółach książki. */
+    fun loadFavorites() {
+        _error.value = null
         viewModelScope.launch {
             try {
-                val favoriteIds = repository.getFavorites()
-                if (favoriteIds.isNotEmpty()) {
-                    val allBooks = repository.getBooks().works
-                    _favorites.value = allBooks.filter { favoriteIds.contains(it.key) }
-                }
-                _isLoading.value = false
+                _favorites.value = repository.getFavoriteBooks()
             } catch (e: Exception) {
-                _isLoading.value = false
+                _error.value = CONNECTION_ERROR
             }
+            _isLoading.value = false
         }
     }
 }

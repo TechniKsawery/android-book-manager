@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
+internal const val CONNECTION_ERROR = "Nie udało się pobrać książek. Sprawdź połączenie z internetem."
+
 class HomeViewModel(private val repository: BookRepository) : ViewModel() {
     private val _books = MutableStateFlow<List<Work>>(emptyList())
     val books: StateFlow<List<Work>> = _books
@@ -31,7 +33,7 @@ class HomeViewModel(private val repository: BookRepository) : ViewModel() {
                 _books.value = response.works
                 _isLoading.value = false
             } catch (e: Exception) {
-                _error.value = e.message ?: "Błąd połączenia"
+                _error.value = CONNECTION_ERROR
                 _isLoading.value = false
             }
         }

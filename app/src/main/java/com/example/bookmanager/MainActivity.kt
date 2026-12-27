@@ -14,6 +14,8 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.ColorPainter
@@ -22,17 +24,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import coil.compose.AsyncImage
+import com.example.bookmanager.data.api.RetrofitInstance
 import com.example.bookmanager.data.model.Work
 import com.example.bookmanager.data.repository.BookRepository
+import com.example.bookmanager.data.repository.PreferencesFavoritesStorage
 import com.example.bookmanager.ui.komponenty.BookListItem1
 import com.example.bookmanager.ui.theme.BookManagerTheme
 import com.example.bookmanager.viewmodel.HomeViewModel
 import com.example.bookmanager.viewmodel.DetailViewModel
 import com.example.bookmanager.viewmodel.FavoritesViewModel
+import com.google.gson.Gson
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,16 +52,24 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private val WorkSaver = Saver<Work?, String>(
+    save = { work -> work?.let { Gson().toJson(it) } },
+    restore = { Gson().fromJson(it, Work::class.java) }
+)
+
 @Composable
 fun BookExplorerApp() {
     val context = LocalContext.current
-    val repository = remember { BookRepository(context) }
+    val repository = remember {
+        BookRepository(RetrofitInstance.api, PreferencesFavoritesStorage(context.applicationContext))
+    }
     val navController = rememberNavController()
-    var selectedWork: Work? by remember { mutableStateOf(null) }
+    // Zapisywane, żeby obrót ekranu nie zamykał otwartej książki
+    var selectedWork by rememberSaveable(stateSaver = WorkSaver) { mutableStateOf<Work?>(null) }
 
     NavHost(navController = navController, startDestination = "list") {
         composable("list") {
-            val viewModel = remember { HomeViewModel(repository) }
+            val viewModel: HomeViewModel = viewModel { HomeViewModel(repository) }
             HomeScreen(
                 viewModel = viewModel,
                 onBookClick = { work ->
@@ -70,7 +84,7 @@ fun BookExplorerApp() {
 
         composable("detail") {
             selectedWork?.let { work ->
-                val viewModel = remember { DetailViewModel(repository, work) }
+                val viewModel: DetailViewModel = viewModel { DetailViewModel(repository, work) }
                 BookDetailScreen(
                     work = work,
                     viewModel = viewModel,
@@ -80,7 +94,8 @@ fun BookExplorerApp() {
         }
 
         composable("favorites") {
-            val viewModel = remember { FavoritesViewModel(repository) }
+            val viewModel: FavoritesViewModel = viewModel { FavoritesViewModel(repository) }
+            LaunchedEffect(Unit) { viewModel.loadFavorites() }
             FavoritesScreen(
                 viewModel = viewModel,
                 onBookClick = { work ->
@@ -127,28 +142,7 @@ fun HomeScreen(
                     }
                 }
                 errorMessage != null -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(16.dp)
-                        ) {
-                            Text(
-                                text = errorMessage ?: "",
-                                style = MaterialTheme.typography.bodyLarge,
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Button(
-                                onClick = { viewModel.loadBooks() }
-                            ) {
-                                Text("Spróbuj ponownie")
-                            }
-                        }
-                    }
+                    ErrorMessage(errorMessage.orEmpty(), onRetry = { viewModel.loadBooks() })
                 }
                 else -> {
                     LazyColumn {
@@ -161,6 +155,26 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ErrorMessage(text: String, onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.error
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Button(onClick = onRetry) {
+            Text("Spróbuj ponownie")
         }
     }
 }
@@ -253,18 +267,14 @@ fun BookDetailScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            detail?.description?.let { desc ->
+            detail?.descriptionText?.let { description ->
                 Text(
                     text = "Opis:",
                     style = MaterialTheme.typography.titleMedium
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                val descText = when (desc) {
-                    is String -> desc
-                    else -> desc.toString()
-                }
                 Text(
-                    text = descText,
+                    text = description,
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -286,6 +296,7 @@ fun FavoritesScreen(
 ) {
     val favoriteBooks by viewModel.favorites.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
+    val errorMessage by viewModel.error.collectAsState()
 
     Scaffold(
         topBar = {
@@ -308,6 +319,9 @@ fun FavoritesScreen(
                     ) {
                         CircularProgressIndicator()
                     }
+                }
+                errorMessage != null -> {
+                    ErrorMessage(errorMessage.orEmpty(), onRetry = { viewModel.loadFavorites() })
                 }
                 favoriteBooks.isEmpty() -> {
                     Box(

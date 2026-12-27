@@ -29,8 +29,7 @@ class DetailViewModel(
     private fun loadDetail() {
         viewModelScope.launch {
             try {
-                val workId = work.key.removePrefix("/works/")
-                _detail.value = repository.getWorkDetail(workId)
+                _detail.value = repository.getWorkDetail(work.key)
                 _isLoading.value = false
             } catch (e: Exception) {
                 _isLoading.value = false

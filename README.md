@@ -1,159 +1,79 @@
 # bookManager
 
+[![CI](https://github.com/TechniKsawery/android-book-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/TechniKsawery/android-book-manager/actions/workflows/ci.yml)
+
+> 📱 **Plik APK do zainstalowania na telefonie / APK to install:** [Actions → CI](https://github.com/TechniKsawery/android-book-manager/actions/workflows/ci.yml?query=branch%3Amaster+is%3Asuccess) → ostatnie uruchomienie / the latest run → `bookmanager-apk`
+
 ## Polski
 
-Prosty menedżer książek na Androida — aplikacja napisana w Kotlinie, z architekturą warstwową (data / viewmodel / ui).
+Aplikacja na Androida do przeglądania książek z [Open Library](https://openlibrary.org/). Napisana w Kotlinie i Jetpack Compose.
 
-### Najważniejsze informacje
-- Język: Kotlin
-- Platforma: Android
-- Branch domyślny: `master`
+### Co potrafi
+- pokazuje listę powieści z okładkami i autorami,
+- otwiera szczegóły książki: okładkę, rok wydania i opis,
+- zapamiętuje ulubione na telefonie,
+- po zerwanym połączeniu pokazuje komunikat i przycisk „Spróbuj ponownie”.
 
-### Funkcjonalności
-- Przechowywanie i zarządzanie listą książek
-- Warstwa danych (API / model / repository)
-- Warstwa prezentacji: ViewModel + UI
-- Struktura gotowa do rozbudowy, np. o lokalną bazę danych, sieciowe API i testy
+### Technologie
+- Kotlin, Jetpack Compose, Material 3, Navigation Compose
+- MVVM: `ViewModel` + `StateFlow`
+- Retrofit i Gson do API, Coil do okładek, `SharedPreferences` do ulubionych
 
-### Wymagania
-- JDK 11+ lub wersja zgodna z konfiguracją Gradle w projekcie
-- Android SDK zgodny z ustawieniami w `app/build.gradle.kts`
-- Gradle Wrapper w repozytorium — używaj `./gradlew`
+### Uruchomienie
+Potrzebne są JDK 17 lub nowsze i Android SDK 34. Aplikacja działa od Androida 8.0 (API 26).
 
-### Szybki start
-1. Sklonuj repozytorium:
-   ```bash
-   git clone https://github.com/TechniKsawery/bookManager.git
-   ```
+```bash
+git clone https://github.com/TechniKsawery/android-book-manager.git
+cd android-book-manager
+./gradlew installDebug
+```
 
-2. Otwórz projekt w Android Studio:
-   - `File` → `Open` → wybierz katalog `bookManager`
-
-3. Zbuduj i uruchom:
-   - W Android Studio: `Run` → `Run 'app'`
-   - Lub z linii poleceń:
-   ```bash
-   ./gradlew assembleDebug
-   ./gradlew installDebug
-   ```
-
-4. Uruchomienie na emulatorze:
-   - Utwórz AVD z wersją Androida zgodną z `minSdk` w `app/build.gradle.kts`
-   - Uruchom emulator i aplikację
-
-### Struktura katalogów
-- `app/src/main/java/com/example/bookmanager/`
-  - `data/`
-    - `api/` — integracje sieciowe
-    - `model/` — modele danych
-    - `repository/` — źródła danych
-  - `ui/` — aktywności, fragmenty, komponenty UI
-  - `viewmodel/` — ViewModel-e i logika prezentacji
-- `app/src/main/res/` — zasoby: layouty, stringi, drawables
-- `app/src/main/AndroidManifest.xml`
-
-### Architektura i wzorce
-- Zalecane: MVVM (ViewModel + LiveData / StateFlow) + Repository Pattern
-- DI, np. Hilt/Dagger, ułatwia testowanie i rozdzielenie odpowiedzialności
-- Warto rozważyć Room do lokalnego przechowywania danych lub Retrofit + OkHttp do zdalnego API
+W Android Studio wystarczy otworzyć katalog projektu i kliknąć **Run**.
 
 ### Testy
-- Dodaj testy jednostkowe dla ViewModel-i i logiki w repository
-- Dodaj testy instrumentacyjne dla kluczowych przepływów, np. dodawania książki
+```bash
+./gradlew testDebugUnitTest
+```
 
-### Sugestie usprawnień / TODO
-1. Dodać CI, np. GitHub Actions do automatycznej kompilacji i testów
-2. Wprowadzić dependency injection, np. Hilt
-3. Dodać Room lub inną lokalną bazę danych
-4. Dodać obsługę sieci, np. Retrofit
-5. Dodać testy oraz linting, np. ktlint i detekt
+Testy uruchamiają prawdziwe ViewModele i Retrofit, a Open Library zastępuje lokalny serwer. Sprawdzają listę, ponowienie po błędzie, oba formaty opisu i ulubione. CI uruchamia je przy każdym pull requeście i buduje APK.
 
-### Wskazówki developerskie
-- Sprawdź ustawienia SDK i wersje w `app/build.gradle.kts`
-- Utrzymuj separację warstw: UI jak najprostsze, logika w ViewModel, dane w repository
-- Rozważ dodanie `CONTRIBUTING.md` dla współpracowników
-
-### Contributing
-1. Fork repozytorium
-2. Stwórz branch: `feature/nazwa-funkcji`
-3. Zrób pull request z opisem zmian
+### Struktura
+| Folder w `app/src/main/java/com/example/bookmanager/` | Zawartość |
+| --- | --- |
+| `data/api`, `data/model` | zapytania do Open Library i modele odpowiedzi |
+| `data/repository` | książki z API i zapis ulubionych |
+| `viewmodel` | stan listy, szczegółów i ulubionych |
+| `ui`, `MainActivity.kt` | ekrany i motyw |
 
 ---
 
 ## English
 
-A simple Android book manager — an app written in Kotlin with a layered architecture (data / viewmodel / ui).
-
-### Key information
-- Language: Kotlin
-- Platform: Android
-- Default branch: `master`
+An Android app for browsing books from [Open Library](https://openlibrary.org/), written in Kotlin and Jetpack Compose.
 
 ### Features
-- Store and manage a list of books
-- Data layer (API / model / repository)
-- Presentation layer: ViewModel + UI
-- Structure ready for extension, e.g. local database, network API, and tests
+- a list of novels with covers and authors,
+- book details: cover, publication year and description,
+- favourites remembered on the phone,
+- an error message with a retry button when the connection fails.
 
-### Requirements
-- JDK 11+ or the version compatible with the Gradle configuration in the project
-- Android SDK matching the settings in `app/build.gradle.kts`
-- Gradle Wrapper included in the repository — use `./gradlew`
+### Stack
+- Kotlin, Jetpack Compose, Material 3, Navigation Compose
+- MVVM: `ViewModel` + `StateFlow`
+- Retrofit and Gson for the API, Coil for covers, `SharedPreferences` for favourites
 
-### Quick start
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/TechniKsawery/bookManager.git
-   ```
+### Running
+You need JDK 17 or newer and Android SDK 34. The app supports Android 8.0 (API 26) and later.
 
-2. Open the project in Android Studio:
-   - `File` → `Open` → choose the `bookManager` folder
-
-3. Build and run:
-   - In Android Studio: `Run` → `Run 'app'`
-   - Or from the command line:
-   ```bash
-   ./gradlew assembleDebug
-   ./gradlew installDebug
-   ```
-
-4. Run on an emulator:
-   - Create an AVD with an Android version compatible with `minSdk` in `app/build.gradle.kts`
-   - Start the emulator and launch the app
-
-### Project structure
-- `app/src/main/java/com/example/bookmanager/`
-  - `data/`
-    - `api/` — network integrations
-    - `model/` — data models
-    - `repository/` — data sources
-  - `ui/` — activities, fragments, UI components
-  - `viewmodel/` — ViewModels and presentation logic
-- `app/src/main/res/` — resources: layouts, strings, drawables
-- `app/src/main/AndroidManifest.xml`
-
-### Architecture and patterns
-- Recommended: MVVM (ViewModel + LiveData / StateFlow) + Repository Pattern
-- DI, such as Hilt/Dagger, helps with testing and separation of concerns
-- Consider using Room for local persistence or Retrofit + OkHttp for a remote API
+```bash
+git clone https://github.com/TechniKsawery/android-book-manager.git
+cd android-book-manager
+./gradlew installDebug
+```
 
 ### Tests
-- Add unit tests for ViewModels and repository logic
-- Add instrumentation tests for critical flows, such as adding a book
+```bash
+./gradlew testDebugUnitTest
+```
 
-### Suggested improvements / TODO
-1. Add CI, e.g. GitHub Actions for automated build and tests
-2. Introduce dependency injection, e.g. Hilt
-3. Add Room or another local database
-4. Add networking support, e.g. Retrofit
-5. Add tests and linting, e.g. ktlint and detekt
-
-### Developer notes
-- Check SDK settings and versions in `app/build.gradle.kts`
-- Keep layers separated: UI should stay simple, logic in ViewModel, data in repository
-- Consider adding `CONTRIBUTING.md` for contributors
-
-### Contributing
-1. Fork the repository
-2. Create a branch: `feature/your-feature-name`
-3. Open a pull request with a description of your changes
+The tests run the real ViewModels and Retrofit against a local server that stands in for Open Library. CI runs them on every pull request and builds the APK.
